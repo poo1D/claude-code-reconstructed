@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Read(*)",
+      "Write(*)",
+      "Edit(*)",
+      "Glob(*)",
+      "Grep(*)",
+      "WebFetch(*)",
+      "WebSearch(*)",
+      "TaskCreate(*)",
+      "TaskUpdate(*)",
+      "TaskList(*)",
+      "TaskGet(*)",
+      "TaskOutput(*)",
+      "TaskStop(*)",
+      "Agent(*)",
+      "AskUserQuestion(*)",
+      "EnterPlanMode(*)",
+      "ExitPlanMode(*)",
+      "Skill(*)",
+      "NotebookEdit(*)",
+      "LSP(*)",
+      "CronCreate(*)",
+      "CronDelete(*)",
+      "CronList(*)",
+      "Monitor(*)",
+      "PushNotification(*)",
+      "ExitWorktree(*)",
+      "EnterWorktree(*)",
+      "Workflow(*)",
+      "ScheduleWakeup(*)",
+      "TodoWrite(*)"
+    ]
+  }
+}
