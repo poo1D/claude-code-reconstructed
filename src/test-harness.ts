@@ -9,6 +9,7 @@ import { WriteTool } from './tools/write.js';
 import { EditTool } from './tools/edit.js';
 import { BashTool } from './tools/bash.js';
 import { MemoryWriteTool, MemoryReadTool } from './tools/memory.js';
+import { AgentTool } from './tools/agent.js';
 import { MockLLMProvider } from './llm/mock.js';
 import { Session } from './harness/session.js';
 import { runLoop, displayResponse } from './harness/loop.js';
@@ -24,9 +25,10 @@ async function test() {
   const mockLLM = new MockLLMProvider();
   const session = new Session(registry, mockLLM);
 
-  // Register memory tools (needs session's memory store)
+  // Register tools that need session context
   registry.register(new MemoryWriteTool(session.memoryStore, session.memoryIndex));
   registry.register(new MemoryReadTool(session.memoryStore));
+  registry.register(new AgentTool(() => session));
 
   console.log('=== Test 1: Read a file ===');
   const result1 = await runLoop('read package.json', session);
@@ -60,7 +62,14 @@ async function test() {
   if (result5.error) console.log(`Error: ${result5.error}`);
   displayResponse(result5.messages);
 
-  console.log('\n\n=== Test 6: Memory system ===');
+  console.log('\n\n=== Test 6: Agent spawning ===');
+  const result6 = await runLoop('spawn an agent to check what files are in the src directory', session);
+  console.log(`Tool calls: ${result6.toolCallsMade}`);
+  console.log(`Completed: ${result6.completed}`);
+  if (result6.error) console.log(`Error: ${result6.error}`);
+  displayResponse(result6.messages);
+
+  console.log('\n\n=== Test 7: Memory system ===');
   // Write a memory directly through the store (bypass LLM)
   session.memoryStore.write({
     name: 'test-memory',

@@ -158,6 +158,28 @@ const RULES: MockRule[] = [
     ],
   },
 
+  // ── Agent Spawning ─────────────────────────────────────────
+  {
+    pattern: /(?:spawn|launch|run)\s+(?:an?\s+)?(?:agent|subagent)\s+(?:to\s+)?(.+)/i,
+    handler: (match) => [
+      makeToolUse('Agent', {
+        description: `Agent: ${match[1].substring(0, 40)}`,
+        prompt: match[1],
+        subagent_type: 'general-purpose',
+      }),
+    ],
+  },
+  {
+    pattern: /search\s+(?:for\s+)?(.+)/i,
+    handler: (match) => [
+      makeToolUse('Agent', {
+        description: `Search: ${match[1].substring(0, 40)}`,
+        prompt: `Search the codebase for: ${match[1]}`,
+        subagent_type: 'Explore',
+      }),
+    ],
+  },
+
   // ── Intro / Greeting ────────────────────────────────────────
   {
     pattern: /^(?:hi|hello|hey|yo)\b/i,

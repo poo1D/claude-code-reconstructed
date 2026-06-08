@@ -21,6 +21,7 @@ import { WriteTool } from './tools/write.js';
 import { EditTool } from './tools/edit.js';
 import { BashTool } from './tools/bash.js';
 import { MemoryWriteTool, MemoryReadTool } from './tools/memory.js';
+import { AgentTool } from './tools/agent.js';
 import { MockLLMProvider } from './llm/mock.js';
 import { Session } from './harness/session.js';
 import { runLoop, displayResponse } from './harness/loop.js';
@@ -72,9 +73,10 @@ function initialize(rl: readline.Interface): { session: Session; mockLLM: MockLL
   // 3. Create session
   const session = new Session(registry, mockLLM);
 
-  // 4. Register memory tools (needs session's memory store)
+  // 4. Register tools that need session context
   registry.register(new MemoryWriteTool(session.memoryStore, session.memoryIndex));
   registry.register(new MemoryReadTool(session.memoryStore));
+  registry.register(new AgentTool(() => session));
 
   // 5. Setup permission prompt callback
   session.permissionEngine.onAsk(async (toolName, input) => {
