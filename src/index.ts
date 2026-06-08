@@ -22,6 +22,14 @@ import { EditTool } from './tools/edit.js';
 import { BashTool } from './tools/bash.js';
 import { MemoryWriteTool, MemoryReadTool } from './tools/memory.js';
 import { AgentTool } from './tools/agent.js';
+import {
+  TaskCreateTool,
+  TaskUpdateTool,
+  TaskListTool,
+  TaskGetTool,
+  TaskOutputTool,
+  TaskStopTool,
+} from './tools/task-tools.js';
 import { MockLLMProvider } from './llm/mock.js';
 import { Session } from './harness/session.js';
 import { runLoop, displayResponse } from './harness/loop.js';
@@ -77,6 +85,12 @@ function initialize(rl: readline.Interface): { session: Session; mockLLM: MockLL
   registry.register(new MemoryWriteTool(session.memoryStore, session.memoryIndex));
   registry.register(new MemoryReadTool(session.memoryStore));
   registry.register(new AgentTool(() => session));
+  registry.register(new TaskCreateTool(session.taskStore));
+  registry.register(new TaskUpdateTool(session.taskStore));
+  registry.register(new TaskListTool(session.taskStore));
+  registry.register(new TaskGetTool(session.taskStore));
+  registry.register(new TaskOutputTool(session.taskStore));
+  registry.register(new TaskStopTool(session.taskStore));
 
   // 5. Setup permission prompt callback
   session.permissionEngine.onAsk(async (toolName, input) => {

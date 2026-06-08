@@ -17,6 +17,7 @@ import { LLMProvider } from '../llm/provider.js';
 import { PermissionEngine } from '../permissions/engine.js';
 import { MemoryStore } from '../memory/store.js';
 import { MemoryIndex } from '../memory/index.js';
+import { TaskStore } from '../tasks/store.js';
 import * as os from 'os';
 
 export class Session {
@@ -37,6 +38,9 @@ export class Session {
 
   /** Memory index (loaded into context) */
   memoryIndex: MemoryIndex;
+
+  /** Task store (in-memory task tracking) */
+  taskStore: TaskStore;
 
   /** Working directory */
   workingDirectory: string;
@@ -64,6 +68,7 @@ export class Session {
     this.permissionEngine = new PermissionEngine(this.workingDirectory);
     this.memoryStore = new MemoryStore(this.workingDirectory);
     this.memoryIndex = new MemoryIndex(this.memoryStore.getIndexPath());
+    this.taskStore = new TaskStore();
     this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     this.environment = this.detectEnvironment();
   }

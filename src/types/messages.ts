@@ -78,10 +78,10 @@ export interface ToolInputSchema {
 /** A single property in a tool's input schema. */
 export interface ToolProperty {
   type: string;
-  description: string;
+  description?: string;
   enum?: string[];
   default?: unknown;
-  items?: ToolProperty; // for array types
+  items?: Partial<ToolProperty> & { type: string }; // for array types (description optional on items)
   minItems?: number;
   maxItems?: number;
   minimum?: number;

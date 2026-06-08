@@ -10,6 +10,12 @@ import { EditTool } from './tools/edit.js';
 import { BashTool } from './tools/bash.js';
 import { MemoryWriteTool, MemoryReadTool } from './tools/memory.js';
 import { AgentTool } from './tools/agent.js';
+import {
+  TaskCreateTool,
+  TaskUpdateTool,
+  TaskListTool,
+  TaskGetTool,
+} from './tools/task-tools.js';
 import { MockLLMProvider } from './llm/mock.js';
 import { Session } from './harness/session.js';
 import { runLoop, displayResponse } from './harness/loop.js';
@@ -29,6 +35,10 @@ async function test() {
   registry.register(new MemoryWriteTool(session.memoryStore, session.memoryIndex));
   registry.register(new MemoryReadTool(session.memoryStore));
   registry.register(new AgentTool(() => session));
+  registry.register(new TaskCreateTool(session.taskStore));
+  registry.register(new TaskUpdateTool(session.taskStore));
+  registry.register(new TaskListTool(session.taskStore));
+  registry.register(new TaskGetTool(session.taskStore));
 
   console.log('=== Test 1: Read a file ===');
   const result1 = await runLoop('read package.json', session);
@@ -69,7 +79,25 @@ async function test() {
   if (result6.error) console.log(`Error: ${result6.error}`);
   displayResponse(result6.messages);
 
-  console.log('\n\n=== Test 7: Memory system ===');
+  console.log('\n\n=== Test 7: Task system ===');
+  // Create tasks
+  const t1 = session.taskStore.create({ subject: 'Setup project', description: 'Initialize npm and typescript' });
+  const t2 = session.taskStore.create({ subject: 'Implement core', description: 'Build the main loop' });
+  session.taskStore.update(t1.id, { status: 'in_progress' });
+  session.taskStore.update(t1.id, { status: 'completed' });
+  session.taskStore.update(t2.id, { status: 'in_progress' });
+  const summaries = session.taskStore.getSummaries();
+  console.log(`  ✓ Tasks created: ${summaries.length} total`);
+  console.log(`  ✓ Completed tasks: ${session.taskStore.getByStatus('completed').length}`);
+  console.log(`  ✓ In-progress tasks: ${session.taskStore.getByStatus('in_progress').length}`);
+
+  // Dependency test
+  const t3 = session.taskStore.create({ subject: 'Depends on core', description: 'Needs core done first' });
+  session.taskStore.addBlock(t2.id, t3.id);
+  const t3Blocked = session.taskStore.get(t3.id);
+  console.log(`  ✓ Dependency: task ${t3.id} blocked by ${t3Blocked?.blockedBy.join(', ')}`);
+
+  console.log('\n\n=== Test 8: Memory system ===');
   // Write a memory directly through the store (bypass LLM)
   session.memoryStore.write({
     name: 'test-memory',
