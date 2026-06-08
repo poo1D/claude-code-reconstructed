@@ -18,6 +18,9 @@ import { PermissionEngine } from '../permissions/engine.js';
 import { MemoryStore } from '../memory/store.js';
 import { MemoryIndex } from '../memory/index.js';
 import { TaskStore } from '../tasks/store.js';
+import { CronScheduler } from '../scheduling/cron.js';
+import { MonitorManager } from '../scheduling/monitor.js';
+import { SkillRegistry } from '../skills/registry.js';
 import * as os from 'os';
 
 export class Session {
@@ -41,6 +44,15 @@ export class Session {
 
   /** Task store (in-memory task tracking) */
   taskStore: TaskStore;
+
+  /** Cron scheduler */
+  cronScheduler: CronScheduler;
+
+  /** Monitor manager */
+  monitorManager: MonitorManager;
+
+  /** Skill registry */
+  skillRegistry: SkillRegistry;
 
   /** Working directory */
   workingDirectory: string;
@@ -69,6 +81,9 @@ export class Session {
     this.memoryStore = new MemoryStore(this.workingDirectory);
     this.memoryIndex = new MemoryIndex(this.memoryStore.getIndexPath());
     this.taskStore = new TaskStore();
+    this.cronScheduler = new CronScheduler();
+    this.monitorManager = new MonitorManager();
+    this.skillRegistry = new SkillRegistry();
     this.sessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     this.environment = this.detectEnvironment();
   }

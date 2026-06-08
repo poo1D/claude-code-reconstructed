@@ -97,7 +97,34 @@ async function test() {
   const t3Blocked = session.taskStore.get(t3.id);
   console.log(`  ✓ Dependency: task ${t3.id} blocked by ${t3Blocked?.blockedBy.join(', ')}`);
 
-  console.log('\n\n=== Test 8: Memory system ===');
+  console.log('\n\n=== Test 8: Plan mode ===');
+  session.enterPlanMode();
+  console.log(`  ✓ Mode: ${session.mode}`);
+  session.exitPlanMode();
+  console.log(`  ✓ Mode: ${session.mode}`);
+
+  console.log('\n\n=== Test 9: Skills ===');
+  session.skillRegistry.register({
+    name: 'test-skill',
+    description: 'A test skill',
+    handler: async (args) => `Test skill executed with args: "${args}"`,
+  });
+  const skillResult = await session.skillRegistry.execute('test-skill', 'hello world', session);
+  console.log(`  ✓ Skill result: ${skillResult}`);
+
+  console.log('\n\n=== Test 10: Cron scheduling ===');
+  const job = session.cronScheduler.schedule({
+    cron: '*/30 * * * *',
+    prompt: 'Test cron job',
+    recurring: false,
+  });
+  console.log(`  ✓ Cron job created: ${job.id}`);
+  const jobs = session.cronScheduler.list();
+  console.log(`  ✓ Active cron jobs: ${jobs.length}`);
+  session.cronScheduler.cancel(job.id);
+  console.log(`  ✓ Cron job cancelled, remaining: ${session.cronScheduler.list().length}`);
+
+  console.log('\n\n=== Test 11: Memory system ===');
   // Write a memory directly through the store (bypass LLM)
   session.memoryStore.write({
     name: 'test-memory',

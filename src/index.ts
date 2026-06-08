@@ -30,6 +30,9 @@ import {
   TaskOutputTool,
   TaskStopTool,
 } from './tools/task-tools.js';
+import { EnterPlanModeTool, ExitPlanModeTool } from './plan-mode/manager.js';
+import { CronCreateTool, CronDeleteTool, CronListTool, CronScheduler } from './scheduling/cron.js';
+import { MonitorTool, MonitorManager } from './scheduling/monitor.js';
 import { MockLLMProvider } from './llm/mock.js';
 import { Session } from './harness/session.js';
 import { runLoop, displayResponse } from './harness/loop.js';
@@ -52,6 +55,7 @@ const HELP = `
 Available Commands:
   /help          Show this help message
   /tools         List all available tools
+  /skills        List registered skills
   /plan          Enter plan mode (read-only)
   /exit-plan     Exit plan mode
   /reset         Reset the conversation
@@ -92,7 +96,18 @@ function initialize(rl: readline.Interface): { session: Session; mockLLM: MockLL
   registry.register(new TaskOutputTool(session.taskStore));
   registry.register(new TaskStopTool(session.taskStore));
 
-  // 5. Setup permission prompt callback
+  // Phase 6 tools
+  registry.register(new EnterPlanModeTool(() => session));
+  registry.register(new ExitPlanModeTool(() => session));
+  registry.register(new CronCreateTool(session.cronScheduler));
+  registry.register(new CronDeleteTool(session.cronScheduler));
+  registry.register(new CronListTool(session.cronScheduler));
+  registry.register(new MonitorTool(session.monitorManager));
+
+  // 5. Register built-in skills
+  registerBuiltinSkills(session);
+
+  // 6. Setup permission prompt callback
   session.permissionEngine.onAsk(async (toolName, input) => {
     return askPermission(rl, toolName, input);
   });
@@ -162,7 +177,7 @@ async function main() {
     // ── Slash Commands ────────────────────────────────
 
     if (input.startsWith('/')) {
-      const handled = handleCommand(input, session, mockLLM, rl);
+      const handled = await handleCommand(input, session, mockLLM, rl);
       if (!handled) {
         rl.prompt();
       }
@@ -201,12 +216,12 @@ async function main() {
 
 // ── Command Handler ────────────────────────────────────────────
 
-function handleCommand(
+async function handleCommand(
   input: string,
   session: Session,
   mockLLM: MockLLMProvider,
   rl: readline.Interface
-): boolean {
+): Promise<boolean> {
   const [cmd, ...args] = input.split(/\s+/);
 
   switch (cmd.toLowerCase()) {
@@ -237,15 +252,69 @@ function handleCommand(
       console.log('\n🔄 Conversation reset.');
       return true;
 
+    case '/skills':
+      console.log('\nRegistered skills:');
+      for (const skill of session.skillRegistry.listAll()) {
+        console.log(`  ⚡ /${skill.name}: ${skill.description}`);
+      }
+      return true;
+
     case '/exit':
     case '/quit':
       rl.close();
       return true;
 
-    default:
+    default: {
+      // Check if it's a registered skill
+      const skillName = cmd.replace('/', '');
+      if (session.skillRegistry.has(skillName)) {
+        const result = await session.skillRegistry.execute(skillName, args.join(' '), session);
+        console.log(`\n⚡ Skill /${skillName}:\n${result}`);
+        return true;
+      }
       console.log(`\nUnknown command: ${cmd}. Type /help for available commands.`);
       return true;
+    }
   }
+}
+
+// ── Built-in Skills ──────────────────────────────────────────
+
+function registerBuiltinSkills(session: Session): void {
+  session.skillRegistry.register({
+    name: 'echo',
+    description: 'Echo back the given arguments',
+    handler: async (args: string) => {
+      return args || '(no arguments)';
+    },
+  });
+
+  session.skillRegistry.register({
+    name: 'status',
+    description: 'Show session status and stats',
+    handler: async (_args: string, s: Session) => {
+      const lines = [
+        `Session: ${s.sessionId}`,
+        `Mode: ${s.mode}`,
+        `Messages: ${s.messages.length}`,
+        `Tools: ${s.toolRegistry.listNames().join(', ')}`,
+        `Memory entries: ${s.memoryIndex.getAll().length}`,
+        `Tasks: ${s.taskStore.getAll().length}`,
+        `Cron jobs: ${s.cronScheduler.list().length}`,
+      ];
+      return lines.join('\n');
+    },
+  });
+
+  session.skillRegistry.register({
+    name: 'memory-list',
+    description: 'List all stored memories',
+    handler: async (_args: string, s: Session) => {
+      const entries = s.memoryIndex.getAll();
+      if (entries.length === 0) return 'No memories stored.';
+      return entries.map((e) => `- [${e.title}](${e.filename}) — ${e.hook}`).join('\n');
+    },
+  });
 }
 
 // ── Run ────────────────────────────────────────────────────────
